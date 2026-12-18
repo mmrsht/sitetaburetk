@@ -1,0 +1,529 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>табуретка квиз</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Inter:wght@400;600;800&display=swap');
+
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;color:#fff;
+ font-family:Inter,sans-serif;
+ background:#101010;overflow-x:hidden;
+}
+body:before{
+ content:"";position:fixed;inset:0;pointer-events:none;
+ background:radial-gradient(circle at 15% 20%,#ffea0030,transparent 30%),
+ radial-gradient(circle at 85% 70%,#ff00aa25,transparent 35%);
+ z-index:-1;
+}
+h1,h2,.logo{font-family:Unbounded,sans-serif}
+header{padding:22px;text-align:center;font-weight:800;color:#ffe600}
+.logo{font-size:14px;letter-spacing:2px}
+main{width:min(720px,92%);margin:35px auto 70px}
+.panel{
+ background:#1b1b1b;border:1px solid #393939;
+ border-radius:24px;padding:30px;
+ box-shadow:0 15px 50px #0008;
+}
+h1{font-size:clamp(28px,6vw,48px);line-height:1.15;margin:15px 0}
+h2{font-size:25px;line-height:1.35}
+p{line-height:1.65;color:#c9c9c9}
+.yellow{color:#ffe600}
+button{
+ border:0;border-radius:13px;padding:15px 20px;
+ font-size:15px;font-weight:800;cursor:pointer;
+ transition:.2s;font-family:Inter,sans-serif;
+}
+button:hover{transform:translateY(-3px) rotate(-1deg)}
+.primary{background:#ffe600;color:#111;width:100%;margin-top:20px}
+.option{
+ display:block;width:100%;margin:11px 0;text-align:left;
+ background:#292929;color:white;border:1px solid #444;
+}
+.option:hover{border-color:#ffe600;background:#35351e}
+.progress{height:8px;background:#333;border-radius:10px;overflow:hidden;margin:22px 0}
+.progress div{height:100%;background:#ffe600;width:0;transition:.3s}
+.small{font-size:12px;color:#999}
+.hidden{display:none!important}
+.result-name{color:#ffe600;font-size:clamp(27px,6vw,42px)}
+.facts{padding-left:20px;line-height:1.8;color:#ddd}
+.tag{
+ display:inline-block;padding:8px 12px;border-radius:20px;
+ background:#333;color:#ffe600;font-size:12px;margin:4px;
+}
+.stamp{
+ display:inline-block;border:2px dashed #ff4bd8;
+ color:#ff4bd8;padding:8px 13px;transform:rotate(-4deg);
+ font-weight:800;margin:15px 0;
+}
+.emoji{font-size:75px;margin:10px 0}
+footer{text-align:center;color:#666;font-size:12px;padding:25px}
+.float{
+ position:fixed;z-index:-1;opacity:.13;font-size:35px;
+ animation:float 9s infinite ease-in-out;
+}
+@keyframes float{
+ 0%,100%{transform:translateY(0) rotate(0)}
+ 50%{transform:translateY(-35px) rotate(20deg)}
+}
+</style>
+</head>
+<body>
+<header><div class="logo">🪑 какая ты табуретка 200</div></header>
+
+<div class="float" style="top:15%;left:5%">🪑</div>
+<div class="float" style="top:70%;right:5%;animation-delay:2s">💀</div>
+<div class="float" style="top:45%;right:12%;animation-delay:4s">🛸</div>
+
+<main>
+<section class="panel" id="start">
+ <div class="tag">ТЕСТ НЕ ПРОЙДЕН НАУКОЙ</div>
+ <h1>КАКАЯ ТЫ <span class="yellow">ТАБУРЕТКА?</span></h1>
+ <p>20 вопросов. 20 типов табуреток. Никакой пользы для человечества.</p>
+ <p>Мы изучим твой характер, мысли, привычки и уровень внутреннего хаоса, чтобы определить твою истинную мебельную сущность.</p>
+ <button class="primary" onclick="begin()">УЗНАТЬ СВОЮ СУДЬБУ 🪑</button>
+</section>
+
+<section class="panel hidden" id="quiz">
+ <div class="small" id="counter"></div>
+ <div class="progress"><div id="bar"></div></div>
+ <h2 id="question"></h2>
+ <div id="answers"></div>
+</section>
+
+<section class="panel hidden" id="result">
+ <div class="tag">ЭКСПЕРТИЗА ЗАВЕРШЕНА</div>
+ <div class="emoji" id="resultEmoji"></div>
+ <div class="small">ТВОЯ МЕБЕЛЬНАЯ ЛИЧНОСТЬ:</div>
+ <h1 class="result-name" id="resultName"></h1>
+ <div class="stamp" id="stamp"></div>
+ <p id="description"></p>
+ <p><b class="yellow">Материал:</b> <span id="material"></span></p>
+ <p><b class="yellow">Вайб:</b> <span id="vibe"></span></p>
+ <h3 class="yellow">📋 ДОСЬЕ ОБЪЕКТА</h3>
+ <ul class="facts" id="facts"></ul>
+ <h3 class="yellow">🧠 МЕБЕЛЬНЫЙ ДИАГНОЗ</h3>
+ <p id="roast"></p>
+ <button class="primary" onclick="share()">📤 ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ</button>
+ <button class="option" onclick="restart()">ПРОЙТИ ЕЩЁ РАЗ ↻</button>
+</section>
+</main>
+
+<script>
+const questions = [
+["Ты сейчас на чём-то зациклен?",[
+["Да, есть такое.", "focus"],
+["Нет, вообще.", "free"],
+["Не знаю, может быть.", "mystery"]
+]],
+["О чём ты чаще всего думаешь?",[
+["О будущем и планах.","serious"],
+["О разговорах, которые уже прошли.","overthink"],
+["О какой-то полной ерунде.","chaos"],
+["О том, что обо мне думают.","overthink"],
+["Мой мозг в отпуске.","chill"]
+]],
+["Что тебя смешит?",[
+["Абсурд и странные мемы.","chaos"],
+["Тупые видео.","chaos"],
+["Шутки друзей.","social"],
+["Чёрный юмор.","dark"],
+["Я сам источник юмора.","ego"]
+]],
+["Как часто ты накручиваешь себя?",[
+["Могу построить целый сериал в голове.","overthink"],
+["Иногда, особенно вечером.","mystery"],
+["Почти никогда.","chill"],
+["Накручиваю, а потом забываю из-за чего.","chaos"]
+]],
+["Что обычно происходит в голове перед сном?",[
+["Вспоминаю старые разговоры.","overthink"],
+["Думаю о будущем.","serious"],
+["Придумываю сценарии, которых не будет.","imagination"],
+["Ничего, выключаюсь.","chill"]
+]],
+["Есть ли у тебя странные привычки?",[
+["Перечитываю переписки.","overthink"],
+["Придумываю диалоги заранее.","imagination"],
+["Переслушиваю одну песню.","focus"],
+["Откладываю всё на потом.","lazy"],
+["У меня секретный набор странностей.","mystery"]
+]],
+["Что быстрее всего поднимает настроение?",[
+["Музыка.","creative"],
+["Мемы и приколы.","chaos"],
+["Общение с близкими.","social"],
+["Когда меня никто не трогает.","chill"],
+["Неожиданные события.","adventure"]
+]],
+["Если бы твои мысли показывали на экране, что бы это было?",[
+["Романтический сериал.","dreamer"],
+["Документалка о выживании.","serious"],
+["Комедия с бюджетом 15 рублей.","chaos"],
+["Криминальная драма.","mystery"],
+["47 вкладок браузера.","overthink"]
+]],
+["Ты больше любишь планировать или импровизировать?",[
+["Всё должно быть по плану.","serious"],
+["Разберёмся по ходу.","adventure"],
+["Планирую, но ничего не делаю.","lazy"],
+["План? Какой план?","chaos"]
+]],
+["Как ты относишься к неожиданным сообщениям?",[
+["Жду их.","dreamer"],
+["Сразу проверяю.","focus"],
+["Зависит от человека.","mystery"],
+["Потом отвечу.","lazy"]
+]],
+["Ты чаще слушаешь или говоришь?",[
+["Слушаю и анализирую.","overthink"],
+["Говорю без остановки.","social"],
+["По настроению.","mystery"],
+["Молчу, но всё замечаю.","quiet"]
+]],
+["Что ты делаешь, когда скучно?",[
+["Ищу приключения.","adventure"],
+["Залипаю в телефоне.","lazy"],
+["Начинаю думать обо всём.","overthink"],
+["Придумываю что-то странное.","imagination"]
+]],
+["Насколько ты организованный человек?",[
+["Всё по полочкам.","serious"],
+["Есть своя система.","creative"],
+["Хаос — моя система.","chaos"],
+["Не спрашивай.","lazy"]
+]],
+["Что тебе ближе?",[
+["Быть в центре внимания.","ego"],
+["Наблюдать со стороны.","quiet"],
+["Быть с друзьями.","social"],
+["Быть самому по себе.","chill"]
+]],
+["Как ты принимаешь решения?",[
+["Долго всё обдумываю.","overthink"],
+["По ощущениям.","mystery"],
+["Быстро и уверенно.","ego"],
+["Как получится.","chaos"]
+]],
+["Какой у тебя юмор?",[
+["Сарказм.","dark"],
+["Абсурд.","chaos"],
+["Добрые приколы.","social"],
+["Сложно объяснить.","mystery"]
+]],
+["Что ты чаще всего откладываешь?",[
+["Важные дела.","lazy"],
+["Ответы на сообщения.","lazy"],
+["Отдых.","serious"],
+["Ничего, я машина.","ego"]
+]],
+["Как ты ведёшь себя в новой компании?",[
+["Быстро со всеми знакомлюсь.","social"],
+["Сначала присматриваюсь.","quiet"],
+["Жду, пока заговорят со мной.","mystery"],
+["Сразу устраиваю хаос.","chaos"]
+]],
+["Что важнее?",[
+["Свобода.","adventure"],
+["Стабильность.","serious"],
+["Впечатления.","creative"],
+["Спокойствие.","chill"]
+]],
+["Выбери фразу, которая ближе:",[
+["Я всё контролирую.","ego"],
+["Я всё чувствую.","dreamer"],
+["Я ничего не понимаю, но интересно.","chaos"],
+["Я просто существую.","chill"],
+["У меня есть план, но он секретный.","mystery"]
+]]
+];
+
+
+const types = [
+{
+ name:"НАРЕЗНАЯ ТАБУРЕТКА", emoji:"🔪", tag:"ОПАСНО ХРУСТИТ",
+ material:"Дерево с подозрительной текстурой",
+ vibe:"С виду спокойно, внутри — салат из мыслей.",
+ desc:"Ты уникальная конструкция, которую никто не просил создавать.",
+ facts:["Каждая мысль имеет отдельный вкус.","Инструкцию к тебе потеряли.","Ты можешь порезать атмосферу одним комментарием."],
+ roast:"У тебя в голове столько разных мыслей, что даже браузер попросил закрыть вкладки.",
+ weights:{chaos:3,overthink:2,imagination:2,mystery:1}
+},
+{
+ name:"ТАБУРЕТКА-ПРЕДАТЕЛЬ", emoji:"🫡", tag:"ДОВЕРЯЙ, НО ПРОВЕРЯЙ",
+ material:"Дерево с элементами сомнения",
+ vibe:"Сегодня одно мнение, завтра другое.",
+ desc:"Ты можешь поменять планы быстрее, чем погоду.",
+ facts:["Твоё мнение имеет пробную версию.","Даже навигатор не знает твой маршрут.","Планы живут недолго."],
+ roast:"На тебя нельзя положиться. Даже ты сам не знаешь, что будешь делать через пять минут.",
+ weights:{mystery:3,adventure:2,chaos:2,free:2}
+},
+{
+ name:"ТАБУРЕТКА NPC", emoji:"🎮", tag:"ФОНОВЫЙ ПЕРСОНАЖ",
+ material:"Пластик из игрового магазина",
+ vibe:"Спокойствие и повторяющиеся фразы.",
+ desc:"Ты будто персонаж, которого забыли прописать до конца.",
+ facts:["Иногда зависаешь посреди мысли.","У тебя есть стандартные фразы.","Внутри идёт загрузка обновления."],
+ roast:"Твой жизненный квест — дождаться, пока кто-нибудь нажмёт на тебя.",
+ weights:{quiet:3,chill:2,lazy:2,free:1}
+},
+{
+ name:"КИБЕРТАБУРЕТКА", emoji:"🤖", tag:"ОБНОВЛЕНИЕ 2.0",
+ material:"Неизвестный металлический сплав",
+ vibe:"Технологии, логика и странные идеи.",
+ desc:"Ты будто создан в лаборатории, где перепутали интеллект и хаос.",
+ facts:["Твоя голова работает на 47 вкладках.","Иногда требуется перезагрузка.","Анализируешь даже выбор чипсов."],
+ roast:"Ты так много думаешь, что скоро начнёшь требовать зарядку от розетки.",
+ weights:{serious:2,overthink:2,creative:2,focus:2}
+},
+{
+ name:"ТАБУРЕТКА-ЧИЛЛ", emoji:"🌴", tag:"НЕ БЕСПОКОИТЬ",
+ material:"Мягкая древесина спокойствия",
+ vibe:"Никакой паники. Только существование.",
+ desc:"Ты работаешь в режиме энергосбережения.",
+ facts:["Не торопишься даже в мыслях.","Способен отменить стресс одним вздохом.","Любимый план — отсутствие плана."],
+ roast:"Если бы спокойствие было профессией, ты бы уже спал на рабочем месте.",
+ weights:{chill:4,free:2,quiet:2,lazy:1}
+},
+{
+ name:"ТАБУРЕТКА-ОРЕХ", emoji:"🌰", tag:"ЭЛИТНЫЙ ЭКЗЕМПЛЯР",
+ material:"Премиальный орех",
+ vibe:"Уверенность и дорогой вид.",
+ desc:"Ты предмет, который ставят в гостиной и боятся трогать.",
+ facts:["У тебя внутренний ценник.","Не каждому доступен твой уровень.","Даже пыль рядом чувствует себя бедной."],
+ roast:"Самооценка как у антиквариата, хотя инструкция потерялась ещё на заводе.",
+ weights:{ego:3,serious:2,focus:1}
+},
+{
+ name:"ТАБУРЕТКА-АПОКАЛИПСИС", emoji:"☄️", tag:"СИСТЕМНАЯ ОШИБКА",
+ material:"Сплав из хаоса и случайности",
+ vibe:"Непредсказуемость на максималках.",
+ desc:"Ты не вписываешься в систему. Система просто перестала отвечать.",
+ facts:["Превращаешь обычный день в событие.","Твои идеи требуют разрешения.","Вокруг тебя всегда что-то происходит."],
+ roast:"Ты не проблема. Ты целое обновление проблем.",
+ weights:{chaos:4,adventure:3,imagination:2}
+},
+{
+ name:"ТАБУРЕТКА-МЕЧТАТЕЛЬ", emoji:"🌙", tag:"ГОЛОВА В ОБЛАКАХ",
+ material:"Лунная фанера",
+ vibe:"Фантазии, чувства и внутренний сериал.",
+ desc:"В голове у тебя иногда происходит больше, чем во всём интернете.",
+ facts:["Придумываешь сценарии на годы вперёд.","Можешь потеряться в собственных мыслях.","Представляешь разные варианты будущего."],
+ roast:"Ты уже прожил 18 альтернативных жизней, но забыл вынести мусор.",
+ weights:{dreamer:4,imagination:3,overthink:1}
+},
+{
+ name:"ТАБУРЕТКА-ИНТРОВЕРТ", emoji:"🫥", tag:"НЕ ЗАМЕЧАЙТЕ МЕНЯ",
+ material:"Тихая берёзовая древесина",
+ vibe:"Молчание, наблюдение и внутренний мир.",
+ desc:"Ты можешь ничего не сказать за весь вечер, но заметить абсолютно всё.",
+ facts:["Сначала наблюдаешь, потом решаешь.","Любишь личное пространство.","Внутри отдельная вселенная."],
+ roast:"Ты настолько незаметный, что даже уведомления приходят шёпотом.",
+ weights:{quiet:4,chill:2,mystery:1}
+},
+{
+ name:"ТАБУРЕТКА-БИЗНЕС-КЛАСС", emoji:"💼", tag:"ПРЕМИУМ-СТАТУС",
+ material:"Дуб с золотыми амбициями",
+ vibe:"Планы, уверенность и серьёзный вид.",
+ desc:"Ты уже мысленно открыл собственную компанию.",
+ facts:["Любишь конкретику.","У тебя есть мнение почти обо всём.","Даже отдых планируешь как проект."],
+ roast:"Ты ещё ничего не заработал, но мысленно уже проводишь совет директоров.",
+ weights:{serious:4,ego:2,focus:1}
+},
+{
+ name:"ТАБУРЕТКА-НЕВИДИМКА", emoji:"👻", tag:"ОБЪЕКТ НЕ ОБНАРУЖЕН",
+ material:"Прозрачный неизвестный материал",
+ vibe:"Загадочность и исчезновения.",
+ desc:"Ты появляешься именно тогда, когда никто не ожидал.",
+ facts:["Иногда пропадаешь из чатов.","Можешь часами быть в своём мире.","Тебя сложно предсказать."],
+ roast:"Даже твоя мотивация иногда не может тебя найти.",
+ weights:{quiet:2,mystery:3,free:2}
+},
+{
+ name:"ТАБУРЕТКА-2007", emoji:"📼", tag:"ВИНТАЖНАЯ ЛЕГЕНДА",
+ material:"Старая фанера с историей",
+ vibe:"Ностальгия и странные воспоминания.",
+ desc:"Ты словно человек, который помнит времена, которых даже не застал.",
+ facts:["Любишь знакомые вещи.","Умеешь ценить атмосферу.","Иногда живёшь воспоминаниями."],
+ roast:"Ты ностальгируешь по моментам, которые ещё даже не произошли.",
+ weights:{dreamer:2,quiet:1,overthink:2,chill:1}
+},
+{
+ name:"ТАБУРЕТКА-ГЕНИЙ", emoji:"🧠", tag:"МЫСЛИТЕЛЬ",
+ material:"Интеллектуальная древесина",
+ vibe:"Анализ, идеи и сложные рассуждения.",
+ desc:"Твой мозг иногда решает задачи, которые никто не ставил.",
+ facts:["Любишь разбираться в деталях.","Можешь долго анализировать простую вещь.","У тебя всегда есть теория."],
+ roast:"Ты способен потратить час на размышление о том, что заказать на ужин.",
+ weights:{serious:2,overthink:4,focus:2}
+},
+{
+ name:"ТАБУРЕТКА-ЛЕНЬ", emoji:"🛌", tag:"ЭНЕРГОСБЕРЕЖЕНИЕ",
+ material:"Мягкая фанера",
+ vibe:"Отложить, перенести, забыть.",
+ desc:"Ты живёшь в другом часовом поясе.",
+ facts:["Любишь комфорт.","Умеешь находить короткий путь.","Твои планы часто ждут понедельника."],
+ roast:"Твой главный жизненный навык — открыть список дел и закрыть его.",
+ weights:{lazy:4,chill:2,free:1}
+},
+{
+ name:"ТАБУРЕТКА-ЭКСТРАВЕРТ", emoji:"📢", tag:"ГРОМКО И ЯРКО",
+ material:"Яркий пластик",
+ vibe:"Общение и энергия.",
+ desc:"Ты способен завести разговор даже с автоматом по продаже воды.",
+ facts:["Любишь компанию.","Не боишься новых знакомств.","Часто поднимаешь настроение другим."],
+ roast:"Тебе нужно отдельное помещение для хранения всех твоих историй.",
+ weights:{social:4,ego:1,adventure:2}
+},
+{
+ name:"ТАБУРЕТКА-ДЕТЕКТИВ", emoji:"🕵️", tag:"ВСЁ ЗАМЕЧАЕТ",
+ material:"Тёмный дуб",
+ vibe:"Подозрения, наблюдения, загадки.",
+ desc:"Ты замечаешь детали, которые остальные даже не видят.",
+ facts:["Любишь анализировать людей.","Замечаешь мелочи.","Иногда строишь теории без доказательств."],
+ roast:"Ты можешь расследовать, почему человек поставил точку в сообщении.",
+ weights:{overthink:2,mystery:3,quiet:2,focus:2}
+},
+{
+ name:"ТАБУРЕТКА-ТВОРЧЕСКАЯ", emoji:"🎨", tag:"ИДЕЯ НА ИДЕЕ",
+ material:"Разноцветная фанера",
+ vibe:"Вдохновение и эксперименты.",
+ desc:"Твоя голова — мастерская, где никто не знает, что получится.",
+ facts:["Любишь пробовать новое.","Часто появляются неожиданные идеи.","Не всегда доводишь проекты до конца."],
+ roast:"У тебя 28 гениальных проектов и ни одного закрытого.",
+ weights:{creative:4,imagination:3,adventure:1}
+},
+{
+ name:"ТАБУРЕТКА-РОМАНТИК", emoji:"💌", tag:"ЭМОЦИИ В КОМПЛЕКТЕ",
+ material:"Тёплая древесина",
+ vibe:"Чувства и внимание к деталям.",
+ desc:"Ты замечаешь настроение, слова и маленькие события.",
+ facts:["Помнишь приятные моменты.","Ценишь внимание.","Иногда слишком много додумываешь."],
+ roast:"Ты способен превратить одно сообщение в полноценный сезон сериала.",
+ weights:{dreamer:3,overthink:2,social:1}
+},
+{
+ name:"ТАБУРЕТКА-ЭГО", emoji:"👑", tag:"ГЛАВНЫЙ ЭКЗЕМПЛЯР",
+ material:"Золотая фанера",
+ vibe:"Уверенность и желание быть первым.",
+ desc:"Ты явно не собираешься стоять в углу и изображать мебель.",
+ facts:["Любишь побеждать.","Умеешь отстаивать мнение.","Не против внимания."],
+ roast:"Если скромность была бы табуреткой, ты бы её даже не заметил.",
+ weights:{ego:4,social:1,serious:1}
+},
+{
+ name:"ТАБУРЕТКА-ЗАГАДКА", emoji:"❓", tag:"НЕИЗВЕСТНЫЙ ОБЪЕКТ",
+ material:"Секретный материал",
+ vibe:"Непредсказуемость и многослойность.",
+ desc:"Ты сам не до конца знаешь, какой ты тип. И это часть концепции.",
+ facts:["Меняешься в зависимости от ситуации.","Не всегда объясняешь решения.","Удивляешь даже себя."],
+ roast:"Ты настолько загадочный, что даже инструкция к тебе написана вопросительными знаками.",
+ weights:{mystery:4,imagination:1,free:1}
+}
+];
+
+let current=0, scores={}, chosen=[], lastType=null;
+
+function begin(){
+ current=0;scores={};chosen=[];
+ document.getElementById("start").classList.add("hidden");
+ document.getElementById("result").classList.add("hidden");
+ document.getElementById("quiz").classList.remove("hidden");
+ showQuestion();
+}
+
+function showQuestion(){
+ let q=questions[current];
+ document.getElementById("counter").textContent=`ВОПРОС ${current+1} ИЗ ${questions.length}`;
+ document.getElementById("bar").style.width=(current/questions.length*100)+"%";
+ document.getElementById("question").textContent=q[0];
+ let area=document.getElementById("answers");
+ area.innerHTML="";
+ q[1].forEach(([answer,tag])=>{
+  let b=document.createElement("button");
+  b.className="option";
+  b.textContent=answer;
+  b.onclick=()=>choose(tag);
+  area.appendChild(b);
+ });
+}
+
+function choose(tag){
+ chosen.push(tag);
+ scores[tag]=(scores[tag]||0)+1;
+ current++;
+ if(current<questions.length)showQuestion();
+ else finish();
+}
+
+
+function finish(){
+ document.getElementById("quiz").classList.add("hidden");
+
+ let results = types.map((type,index)=>{
+   let score = 0;
+
+   for(const [trait,weight] of Object.entries(type.weights)){
+     score += (scores[trait] || 0) * weight;
+   }
+
+   return {type,index,score};
+ });
+
+ // Сортируем по баллам.
+ // При равенстве результат выбирается стабильно по ответам.
+ results.sort((a,b)=>{
+   if(b.score !== a.score) return b.score-a.score;
+
+   const aTie = chosen.reduce(
+     (sum,tag,i)=>sum+(tag.charCodeAt(0)*(i+1)*(a.index+1)),0
+   );
+   const bTie = chosen.reduce(
+     (sum,tag,i)=>sum+(tag.charCodeAt(0)*(i+1)*(b.index+1)),0
+   );
+
+   return (aTie % 997)-(bTie % 997);
+ });
+
+ const t = results[0].type;
+ lastType = t;
+
+ document.getElementById("resultEmoji").textContent=t.emoji;
+ document.getElementById("resultName").textContent=t.name;
+ document.getElementById("stamp").textContent=t.tag;
+ document.getElementById("description").textContent=t.desc;
+ document.getElementById("material").textContent=t.material;
+ document.getElementById("vibe").textContent=t.vibe;
+
+ document.getElementById("facts").innerHTML=
+   t.facts.map(x=>`<li>${x}</li>`).join("");
+
+ document.getElementById("roast").textContent=t.roast;
+ document.getElementById("result").classList.remove("hidden");
+ document.getElementById("bar").style.width="100%";
+}
+
+
+function share(){
+ if(!lastType)return;
+ const text=`Я прошёл тест на табуретку и я — ${lastType.name} 🪑\n${lastType.roast}`;
+ if(navigator.share){
+  navigator.share({title:"Мой результат Табуретометра",text});
+ }else if(navigator.clipboard){
+  navigator.clipboard.writeText(text).then(()=>alert("Результат скопирован!"));
+ }else{
+  alert(text);
+ }
+}
+
+function restart(){
+ document.getElementById("result").classList.add("hidden");
+ document.getElementById("start").classList.remove("hidden");
+}
+</script>
+</body>
+</html>
